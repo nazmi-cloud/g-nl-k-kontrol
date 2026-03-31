@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Günlük Kontrol"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="theme-color" content="#0F0F0F"/>
+<meta name="description" content="Mutfak günlük operasyon takip uygulaması"/>
+<title>Günlük Kontrol</title>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icons/icon-152x152.png"/>
+<link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192x192.png"/>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192x192.png"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{--safe-top:env(safe-area-inset-top);--safe-bottom:env(safe-area-inset-bottom);}
+body{background:#0F0F0F;font-family:'DM Sans',sans-serif;color:#F5F0E8;min-height:100vh;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;}
+h1,h2,h3,h4{font-family:'Syne',sans-serif;}
+.screen{display:none;}.screen.active{display:block;}
+
+/* ── SAFE AREA ── */
+.app-container{max-width:480px;margin:0 auto;min-height:100vh;padding-bottom:calc(40px + var(--safe-bottom));}
+.top-bar{padding-top:calc(18px + var(--safe-top));}
+
+/* ── LOGIN ── */
+#loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;padding-top:calc(24px + var(--safe-top));background:#0F0F0F;}
+.login-card{background:#1C1C1C;border-radius:24px;padding:40px 32px;width:100%;max-width:380px;border:1px solid #2A2A2A;text-align:center;}
+.logo{font-size:52px;margin-bottom:16px;}
+.login-title{font-size:30px;font-weight:800;color:#F5F0E8;letter-spacing:-.5px;margin-bottom:6px;}
+.login-sub{color:#777;font-size:14px;margin-bottom:28px;}
+.input{width:100%;padding:14px 16px;background:#252525;border:1.5px solid #333;border-radius:12px;color:#F5F0E8;font-size:16px;margin-bottom:12px;outline:none;font-family:'DM Sans',sans-serif;transition:border-color .2s;}
+.input:focus{border-color:#F0C040;}
+.btn-primary{width:100%;padding:14px;background:#F0C040;color:#111;border:none;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;margin-bottom:10px;font-family:'Syne',sans-serif;transition:opacity .2s,transform .1s;}
+.btn-primary:hover{opacity:.9;}.btn-primary:active{transform:scale(.98);}.btn-primary:disabled{opacity:.35;cursor:not-allowed;}
+.login-row{display:flex;gap:8px;}
+.btn-ghost{flex:1;background:transparent;border:1px solid #2E2E2E;color:#777;border-radius:10px;padding:10px 8px;cursor:pointer;font-size:12px;font-family:'DM Sans',sans-serif;transition:border-color .2s,color .2s;}
+.btn-ghost:hover{border-color:#444;color:#aaa;}
+
+/* ── TOP BAR ── */
+.top-bar{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 14px;border-bottom:1px solid #1E1E1E;}
+.top-bar-center{display:flex;flex-direction:column;text-align:center;}
+.top-bar-name{font-family:'Syne',sans-serif;font-weight:700;font-size:17px;color:#F5F0E8;}
+.top-bar-date{font-size:12px;color:#555;margin-top:2px;}
+.btn-back{background:none;border:none;color:#666;cursor:pointer;font-size:13px;font-family:'DM Sans',sans-serif;padding:6px 10px;border-radius:8px;min-width:60px;}
+.btn-back:active{background:#1E1E1E;}
+.top-right-btns{display:flex;gap:6px;min-width:60px;justify-content:flex-end;}
+.btn-sm{background:#1E1E1E;border:1px solid #2A2A2A;color:#aaa;border-radius:8px;padding:7px 11px;cursor:pointer;font-size:11px;font-family:'DM Sans',sans-serif;}
+.btn-sm:active{background:#252525;}
+
+/* ── INSTALL BANNER ── */
+.install-banner{margin:14px 20px 0;background:#1A1200;border:1px solid #3A3010;border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px;}
+.install-banner-body{flex:1;}
+.install-banner-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:#F0C040;}
+.install-banner-sub{font-size:11px;color:#777;margin-top:2px;}
+.install-btn{background:#2A2000;border:1px solid #4A4010;color:#F0C040;border-radius:8px;padding:7px 12px;cursor:pointer;font-size:12px;font-family:'DM Sans',sans-serif;white-space:nowrap;}
+
+/* ── NOTIFICATION BANNER ── */
+.notif-banner{margin:14px 20px 0;border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px;}
+.notif-banner.morning{background:#1E1A0A;border:1px solid #3A3010;}
+.notif-banner.evening{background:#150E1E;border:1px solid #2A1E3A;}
+.notif-banner-icon{font-size:22px;flex-shrink:0;}
+.notif-banner-body{flex:1;}
+.notif-banner-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:#F0C040;}
+.notif-banner.evening .notif-banner-title{color:#A080E0;}
+.notif-banner-sub{font-size:12px;color:#777;margin-top:2px;}
+.notif-close{background:none;border:none;color:#444;cursor:pointer;font-size:16px;padding:4px;}
+
+/* ── PROGRESS ── */
+.progress-section{padding:18px 20px 6px;}
+.progress-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.progress-lbl{color:#888;font-size:12px;font-weight:500;letter-spacing:.5px;text-transform:uppercase;}
+.progress-pct{color:#F0C040;font-weight:700;font-size:13px;font-family:'Syne',sans-serif;}
+.progress-bar{height:5px;background:#222;border-radius:3px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,#F0C040,#E8843C);border-radius:3px;transition:width .6s cubic-bezier(.4,0,.2,1);}
+.progress-sub{text-align:right;color:#444;font-size:11px;margin-top:5px;}
+
+/* ── TASKS ── */
+.group{padding:14px 20px 0;}
+.group-header{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.group-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.group-label{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1.2px;flex:1;}
+.group-count{font-size:11px;color:#444;}
+.task-card{display:flex;align-items:center;gap:12px;width:100%;background:#181818;border:1px solid #242424;border-radius:14px;padding:14px;margin-bottom:8px;cursor:pointer;text-align:left;transition:all .15s;font-family:'DM Sans',sans-serif;}
+.task-card:active{background:#1E1E1E;transform:scale(.99);}
+.task-card.done{background:#141A15;border-color:#1E2E1F;}
+.task-icon{font-size:22px;flex-shrink:0;width:28px;text-align:center;}
+.task-body{flex:1;min-width:0;}
+.task-name{color:#F5F0E8;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.task-card.done .task-name{text-decoration:line-through;opacity:.45;}
+.task-meta{color:#3D6640;font-size:11px;margin-top:2px;}
+.checkbox{width:24px;height:24px;border-radius:8px;border:1.5px solid #2E2E2E;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;transition:all .2s;}
+.checkbox.checked{background:#3D7A42;border-color:#3D7A42;color:white;}
+.complete-banner{margin:16px 20px 0;background:#142018;border:1px solid #2A4030;border-radius:14px;padding:16px 20px;display:flex;align-items:center;gap:12px;}
+.complete-banner-title{color:#5AAA72;font-size:14px;font-weight:600;font-family:'Syne',sans-serif;}
+.complete-banner-sub{color:#3A6A4A;font-size:12px;margin-top:2px;}
+
+/* ── ADMIN ── */
+.stats-row{display:flex;gap:10px;padding:16px 20px 4px;}
+.stat-card{flex:1;background:#181818;border-radius:14px;padding:14px;text-align:center;border:1px solid #242424;}
+.stat-num{color:#F0C040;font-size:26px;font-weight:800;font-family:'Syne',sans-serif;line-height:1;}
+.stat-label{color:#555;font-size:10px;margin-top:5px;text-transform:uppercase;letter-spacing:.8px;}
+.admin-progress{padding:4px 20px 0;}
+.section-title{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:1.5px;padding:16px 20px 6px;}
+.task-row{display:flex;align-items:center;gap:12px;padding:11px 20px;border-bottom:1px solid #181818;}
+.task-row.incomplete{opacity:.4;}
+.task-row-body{flex:1;}
+.task-row-name{font-size:14px;color:#F5F0E8;}
+.task-row-meta{font-size:11px;color:#3D6640;margin-top:2px;}
+.status-badge{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;}
+.status-badge.ok{background:#1E3A22;color:#4CAF72;}
+.status-badge.no{background:#222;color:#444;}
+
+/* ── AI ── */
+.ai-btn{margin:20px;width:calc(100% - 40px);padding:14px;background:#16162A;border:1px solid #2E2E50;border-radius:12px;color:#8080C8;font-size:14px;cursor:pointer;font-family:'Syne',sans-serif;font-weight:600;}
+.ai-btn:active{background:#1A1A32;}.ai-btn:disabled{opacity:.5;cursor:not-allowed;}
+.summary-card{margin:0 20px 20px;background:#13132A;border:1px solid #222240;border-radius:16px;padding:20px;}
+.summary-title{color:#6060A8;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px;font-family:'Syne',sans-serif;}
+.summary-text{color:#B0B0D8;font-size:14px;line-height:1.65;}
+
+/* ── ARCHIVE ── */
+.archive-day{margin:0 20px 10px;background:#181818;border:1px solid #242424;border-radius:16px;overflow:hidden;}
+.archive-day-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;cursor:pointer;}
+.archive-day-header:active{background:#1E1E1E;}
+.archive-day-date{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:#F5F0E8;}
+.archive-day-sub{font-size:11px;color:#555;margin-top:2px;}
+.archive-badge{display:flex;align-items:center;gap:8px;}
+.archive-pct{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;}
+.archive-mini-bar{width:60px;height:4px;background:#252525;border-radius:2px;overflow:hidden;}
+.archive-mini-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,#F0C040,#E8843C);}
+.archive-details{border-top:1px solid #222;padding:12px 16px;}
+.archive-task{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #1C1C1C;}
+.archive-task:last-child{border:none;}
+.archive-task-icon{font-size:15px;width:22px;text-align:center;}
+.archive-task-name{flex:1;font-size:12px;color:#555;}
+.archive-task.done .archive-task-name{color:#F5F0E8;}
+.archive-task-who{font-size:11px;color:#3D6640;}
+.archive-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.archive-empty{padding:40px 20px;text-align:center;color:#444;font-size:14px;}
+
+/* ── NOTIFICATIONS SETTINGS ── */
+.notif-settings{margin:0 20px;background:#181818;border:1px solid #242424;border-radius:16px;overflow:hidden;}
+.notif-setting-row{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #1E1E1E;}
+.notif-setting-row:last-child{border:none;}
+.notif-setting-body{flex:1;}
+.notif-setting-title{font-size:14px;color:#F5F0E8;font-weight:500;}
+.notif-setting-sub{font-size:11px;color:#555;margin-top:2px;}
+.toggle{width:44px;height:24px;background:#2A2A2A;border:none;border-radius:12px;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0;}
+.toggle.on{background:#3D7A42;}
+.toggle::after{content:'';position:absolute;width:18px;height:18px;background:white;border-radius:50%;top:3px;left:3px;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.3);}
+.toggle.on::after{left:23px;}
+.perm-card{margin:0 20px;background:#181818;border:1px solid #242424;border-radius:16px;padding:18px 16px;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen" class="screen active">
+  <div class="login-card">
+    <div class="logo">🍽️</div>
+    <h1 class="login-title">Günlük Kontrol</h1>
+    <p class="login-sub">Adınızı girin ve göreve başlayın</p>
+    <input class="input" id="nameInput" placeholder="Adınız Soyadınız" autocomplete="off"/>
+    <button class="btn-primary" id="startBtn" disabled>Başla →</button>
+    <div id="installBannerLogin" style="display:none;background:#1A1200;border:1px solid #3A3010;border-radius:12px;padding:12px 14px;margin-bottom:10px;text-align:left;">
+      <div style="color:#F0C040;font-size:13px;font-weight:700;font-family:'Syne',sans-serif;margin-bottom:4px;">📲 Ana Ekrana Ekle</div>
+      <div style="color:#777;font-size:12px;" id="installInstructions"></div>
+      <button id="installAppBtn" style="display:none;margin-top:8px;padding:8px 14px;background:#2A2000;border:1px solid #4A4010;color:#F0C040;border-radius:8px;cursor:pointer;font-size:12px;font-family:'DM Sans',sans-serif;">Uygulamayı Yükle</button>
+    </div>
+    <div class="login-row">
+      <button class="btn-ghost" id="adminLoginBtn">📊 Yönetici</button>
+      <button class="btn-ghost" id="archiveLoginBtn">📅 Arşiv</button>
+      <button class="btn-ghost" id="notifLoginBtn">🔔 Bildirim</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHECKLIST -->
+<div id="checklistScreen" class="screen">
+  <div class="app-container">
+    <div class="top-bar">
+      <button class="btn-back" id="exitBtn">← Çıkış</button>
+      <div class="top-bar-center">
+        <div class="top-bar-name" id="greetingName">Merhaba</div>
+        <div class="top-bar-date" id="todayDate"></div>
+      </div>
+      <div class="top-right-btns">
+        <button class="btn-sm" id="goAdminBtn">Panel</button>
+      </div>
+    </div>
+    <div id="timeBanner"></div>
+    <div class="progress-section">
+      <div class="progress-top">
+        <span class="progress-lbl">Günlük İlerleme</span>
+        <span class="progress-pct" id="pctLabel">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      <div class="progress-sub" id="progressSub">0 / 11 görev</div>
+    </div>
+    <div id="completeBanner" class="complete-banner" style="display:none">
+      <span style="font-size:28px">🎉</span>
+      <div>
+        <div class="complete-banner-title">Tüm görevler tamamlandı!</div>
+        <div class="complete-banner-sub">Harika bir gün geçirdiniz.</div>
+      </div>
+    </div>
+    <div id="taskList"></div>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div id="adminScreen" class="screen">
+  <div class="app-container">
+    <div class="top-bar">
+      <button class="btn-back" id="adminBackBtn">← Geri</button>
+      <div class="top-bar-center">
+        <div class="top-bar-name">Yönetici Paneli</div>
+        <div class="top-bar-date" id="adminDate"></div>
+      </div>
+      <div style="min-width:60px"></div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-num" id="statDone">0</div><div class="stat-label">Tamamlanan</div></div>
+      <div class="stat-card"><div class="stat-num" id="statPending">0</div><div class="stat-label">Bekleyen</div></div>
+      <div class="stat-card"><div class="stat-num" id="statPeople">0</div><div class="stat-label">Kişi</div></div>
+    </div>
+    <div class="admin-progress" style="padding:4px 20px 0;">
+      <div class="progress-bar"><div class="progress-fill" id="adminProgressFill" style="width:0%"></div></div>
+    </div>
+    <div class="section-title">Görev Durumu</div>
+    <div id="adminTaskList"></div>
+    <button class="ai-btn" id="aiBtn">🤖 AI Günlük Özet Rapor Üret</button>
+    <div id="summarySection" style="display:none">
+      <div class="summary-card">
+        <div class="summary-title">Günlük Özet</div>
+        <div class="summary-text" id="summaryText"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ARCHIVE -->
+<div id="archiveScreen" class="screen">
+  <div class="app-container">
+    <div class="top-bar">
+      <button class="btn-back" id="archiveBackBtn">← Geri</button>
+      <div class="top-bar-center">
+        <div class="top-bar-name">Geçmiş Arşiv</div>
+        <div class="top-bar-date">Son 14 gün</div>
+      </div>
+      <div style="min-width:60px"></div>
+    </div>
+    <div style="padding:8px 0 0;" id="archiveList"></div>
+  </div>
+</div>
+
+<!-- NOTIFICATIONS -->
+<div id="notifScreen" class="screen">
+  <div class="app-container">
+    <div class="top-bar">
+      <button class="btn-back" id="notifBackBtn">← Geri</button>
+      <div class="top-bar-center">
+        <div class="top-bar-name">Bildirimler</div>
+        <div class="top-bar-date">Hatırlatıcı Ayarları</div>
+      </div>
+      <div style="min-width:60px"></div>
+    </div>
+    <div class="section-title">Otomatik Hatırlatıcılar</div>
+    <div class="notif-settings">
+      <div class="notif-setting-row">
+        <span style="font-size:22px">🌅</span>
+        <div class="notif-setting-body">
+          <div class="notif-setting-title">Sabah Hatırlatıcısı</div>
+          <div class="notif-setting-sub">07:30 – Sabah görevleri başlıyor</div>
+        </div>
+        <button class="toggle" id="morningToggle" onclick="toggleNotif('morning')"></button>
+      </div>
+      <div class="notif-setting-row">
+        <span style="font-size:22px">🌆</span>
+        <div class="notif-setting-body">
+          <div class="notif-setting-title">Akşam Hatırlatıcısı</div>
+          <div class="notif-setting-sub">17:00 – Akşam görevleri başlıyor</div>
+        </div>
+        <button class="toggle" id="eveningToggle" onclick="toggleNotif('evening')"></button>
+      </div>
+      <div class="notif-setting-row">
+        <span style="font-size:22px">⚠️</span>
+        <div class="notif-setting-body">
+          <div class="notif-setting-title">Eksik Görev Uyarısı</div>
+          <div class="notif-setting-sub">21:00 – Tamamlanmamış görevler varsa uyar</div>
+        </div>
+        <button class="toggle" id="reminderToggle" onclick="toggleNotif('reminder')"></button>
+      </div>
+    </div>
+    <div class="section-title">Bildirim İzni</div>
+    <div class="perm-card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+        <span style="font-size:24px" id="notifStatusIcon">❓</span>
+        <div>
+          <div style="font-size:14px;font-weight:600;color:#F5F0E8;" id="notifStatusTitle">İzin Durumu</div>
+          <div style="font-size:12px;color:#555;" id="notifStatusSub"></div>
+        </div>
+      </div>
+      <button id="requestPermBtn" class="btn-primary" style="margin-bottom:0;display:none">🔔 Bildirimlere İzin Ver</button>
+    </div>
+    <div class="section-title">Test</div>
+    <div style="margin:0 20px 20px;">
+      <button id="testNotifBtn" class="ai-btn" style="margin:0;width:100%;">📨 Test Bildirimi Gönder</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TASKS=[
+  {id:"tamim",  label:"Tamim Okuma",            time:"sabah",   icon:"📋"},
+  {id:"haccp",  label:"HACCP Girişi",            time:"sabah",   icon:"🧪"},
+  {id:"sic_s",  label:"Sıcaklık Sabah Girişi",  time:"sabah",   icon:"🌡️"},
+  {id:"meyve",  label:"Meyve Sebze Siparişi",   time:"sabah",   icon:"🥬"},
+  {id:"taze",   label:"Taze Ürün Siparişi",     time:"sabah",   icon:"🧀"},
+  {id:"ses",    label:"SES Kontrol",            time:"sabah",   icon:"🔍"},
+  {id:"skt",    label:"Taze SKT Kontrol",       time:"sabah",   icon:"📅"},
+  {id:"atik",   label:"Atık Girişi",            time:"surekli", icon:"♻️"},
+  {id:"sic_a",  label:"Sıcaklık Akşam Girişi", time:"aksam",   icon:"🌡️"},
+  {id:"kolay",  label:"Kolay Kontrol",          time:"aksam",   icon:"✅"},
+  {id:"mkys",   label:"MKYS Form Doldurulması", time:"aksam",   icon:"📝"},
+];
+const GROUPS=[
+  {key:"sabah",   label:"Sabah Görevleri",  color:"#F0C040"},
+  {key:"surekli", label:"Sürekli Görevler", color:"#60C0A0"},
+  {key:"aksam",   label:"Akşam Görevleri",  color:"#A080E0"},
+];
+
+function todayKey(){return new Date().toISOString().split("T")[0];}
+function todayLabel(){return new Date().toLocaleDateString("tr-TR");}
+
+let currentUser="", fromScreen="login", completions={};
+let notifSettings={morning:false,evening:false,reminder:false};
+let deferredPrompt=null;
+
+function loadCompletions(k){try{const r=localStorage.getItem("comp_"+(k||todayKey()));return r?JSON.parse(r):{};}catch(e){return{};}}
+function saveCompletions(){try{localStorage.setItem("comp_"+todayKey(),JSON.stringify(completions));}catch(e){}}
+function loadNS(){try{const r=localStorage.getItem("notif_s");if(r)notifSettings=JSON.parse(r);}catch(e){}}
+function saveNS(){try{localStorage.setItem("notif_s",JSON.stringify(notifSettings));}catch(e){}}
+
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));document.getElementById(id).classList.add("active");}
+
+// ── PWA INSTALL ──
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault(); deferredPrompt=e;
+  const b=document.getElementById("installBannerLogin");
+  const inst=document.getElementById("installInstructions");
+  const btn=document.getElementById("installAppBtn");
+  b.style.display="block";
+  inst.textContent="Bu uygulamayı telefonunuza yükleyebilirsiniz.";
+  btn.style.display="inline-block";
+});
+
+document.getElementById("installAppBtn").addEventListener("click",async()=>{
+  if(!deferredPrompt)return;
+  deferredPrompt.prompt();
+  const r=await deferredPrompt.userChoice;
+  if(r.outcome==="accepted")document.getElementById("installBannerLogin").style.display="none";
+  deferredPrompt=null;
+});
+
+// Detect iOS for install hint
+function isIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;}
+function isInStandaloneMode(){return window.matchMedia("(display-mode:standalone)").matches||window.navigator.standalone===true;}
+
+if(isIOS()&&!isInStandaloneMode()){
+  const b=document.getElementById("installBannerLogin");
+  b.style.display="block";
+  document.getElementById("installInstructions").innerHTML='Safari\'de <strong style="color:#F0C040">Paylaş</strong> butonuna basın → <strong style="color:#F0C040">"Ana Ekrana Ekle"</strong> seçeneğini seçin.';
+}
+
+// ── SERVICE WORKER ──
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+
+// ── LOGIN ──
+document.getElementById("nameInput").addEventListener("input",e=>{
+  document.getElementById("startBtn").disabled=!e.target.value.trim();
+});
+document.getElementById("nameInput").addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&e.target.value.trim())startChecklist(e.target.value.trim());
+});
+document.getElementById("startBtn").onclick=()=>{const v=document.getElementById("nameInput").value.trim();if(v)startChecklist(v);};
+document.getElementById("adminLoginBtn").onclick=()=>{fromScreen="login";showAdmin();};
+document.getElementById("archiveLoginBtn").onclick=()=>{fromScreen="login";showArchive();};
+document.getElementById("notifLoginBtn").onclick=()=>{fromScreen="login";showNotifSettings();};
+
+// ── CHECKLIST ──
+function startChecklist(name){
+  currentUser=name;
+  completions=loadCompletions();
+  document.getElementById("greetingName").textContent="Merhaba, "+name.split(" ")[0]+" 👋";
+  document.getElementById("todayDate").textContent=todayLabel();
+  renderTimeBanner();renderChecklist();show("checklistScreen");
+}
+
+function renderTimeBanner(){
+  const h=new Date().getHours();
+  const banner=document.getElementById("timeBanner");
+  const sDone=TASKS.filter(t=>t.time==="sabah"&&completions[t.id]).length;
+  const sTotal=TASKS.filter(t=>t.time==="sabah").length;
+  const aDone=TASKS.filter(t=>t.time==="aksam"&&completions[t.id]).length;
+  const aTotal=TASKS.filter(t=>t.time==="aksam").length;
+  let html="";
+  if(h>=6&&h<13&&sDone<sTotal){
+    html=`<div class="notif-banner morning"><span class="notif-banner-icon">🌅</span><div class="notif-banner-body"><div class="notif-banner-title">Sabah görevi zamanı!</div><div class="notif-banner-sub">${sTotal-sDone} sabah görevi bekliyor</div></div><button class="notif-close" onclick="this.parentElement.remove()">✕</button></div>`;
+  }else if(h>=17&&h<22&&aDone<aTotal){
+    html=`<div class="notif-banner evening"><span class="notif-banner-icon">🌆</span><div class="notif-banner-body"><div class="notif-banner-title">Akşam görevi zamanı!</div><div class="notif-banner-sub">${aTotal-aDone} akşam görevi bekliyor</div></div><button class="notif-close" onclick="this.parentElement.remove()">✕</button></div>`;
+  }
+  banner.innerHTML=html;
+}
+
+function renderChecklist(){
+  const list=document.getElementById("taskList");list.innerHTML="";
+  const done=Object.keys(completions).length;
+  const pct=Math.round(done/TASKS.length*100);
+  document.getElementById("progressFill").style.width=pct+"%";
+  document.getElementById("pctLabel").textContent=pct+"%";
+  document.getElementById("progressSub").textContent=done+" / "+TASKS.length+" görev tamamlandı";
+  document.getElementById("completeBanner").style.display=done===TASKS.length?"flex":"none";
+  GROUPS.forEach(g=>{
+    const tasks=TASKS.filter(t=>t.time===g.key);
+    const gd=tasks.filter(t=>completions[t.id]).length;
+    const sec=document.createElement("div");sec.className="group";
+    sec.innerHTML=`<div class="group-header"><div class="group-dot" style="background:${g.color}"></div><span class="group-label">${g.label}</span><span class="group-count">${gd}/${tasks.length}</span></div>`;
+    tasks.forEach(task=>{
+      const isDone=!!completions[task.id];
+      const btn=document.createElement("button");
+      btn.className="task-card"+(isDone?" done":"");
+      btn.innerHTML=`<span class="task-icon">${task.icon}</span><div class="task-body"><div class="task-name">${task.label}</div>${isDone?`<div class="task-meta">${completions[task.id].by} · ${completions[task.id].at}</div>`:""}</div><div class="checkbox${isDone?" checked":""}">${isDone?"✓":""}</div>`;
+      btn.onclick=()=>{
+        if(completions[task.id])delete completions[task.id];
+        else completions[task.id]={by:currentUser,at:new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})};
+        saveCompletions();renderChecklist();renderTimeBanner();
+      };
+      sec.appendChild(btn);
+    });
+    list.appendChild(sec);
+  });
+}
+
+document.getElementById("exitBtn").onclick=()=>{document.getElementById("nameInput").value="";document.getElementById("startBtn").disabled=true;show("loginScreen");};
+document.getElementById("goAdminBtn").onclick=()=>{fromScreen="checklist";showAdmin();};
+
+// ── ADMIN ──
+function showAdmin(){
+  completions=loadCompletions();
+  document.getElementById("adminDate").textContent=todayLabel();
+  const done=Object.keys(completions).length;
+  const people=[...new Set(Object.values(completions).map(c=>c.by))].length;
+  document.getElementById("statDone").textContent=done;
+  document.getElementById("statPending").textContent=TASKS.length-done;
+  document.getElementById("statPeople").textContent=people;
+  document.getElementById("adminProgressFill").style.width=Math.round(done/TASKS.length*100)+"%";
+  const list=document.getElementById("adminTaskList");list.innerHTML="";
+  TASKS.forEach(task=>{
+    const c=completions[task.id];
+    const row=document.createElement("div");
+    row.className="task-row"+(c?"":" incomplete");
+    row.innerHTML=`<span class="task-icon">${task.icon}</span><div class="task-row-body"><div class="task-row-name">${task.label}</div>${c?`<div class="task-row-meta">${c.by} · ${c.at}</div>`:""}</div><div class="status-badge ${c?"ok":"no"}">${c?"✓":"–"}</div>`;
+    list.appendChild(row);
+  });
+  document.getElementById("summarySection").style.display="none";
+  show("adminScreen");
+}
+
+document.getElementById("adminBackBtn").onclick=()=>{
+  if(fromScreen==="checklist"){renderChecklist();show("checklistScreen");}else show("loginScreen");
+};
+
+// ── AI ──
+document.getElementById("aiBtn").addEventListener("click",async()=>{
+  const btn=document.getElementById("aiBtn");
+  btn.disabled=true;btn.textContent="⏳ Özet oluşturuluyor...";
+  document.getElementById("summarySection").style.display="none";
+  completions=loadCompletions();
+  const done=TASKS.filter(t=>completions[t.id]);
+  const pending=TASKS.filter(t=>!completions[t.id]);
+  const prompt=`Bugün (${todayLabel()}) mutfak/yemekhane günlük kontrol listesi:\n\nTAMAMLANAN (${done.length}/${TASKS.length}):\n${done.map(t=>`- ${t.label}: ${completions[t.id].by} (${completions[t.id].at})`).join("\n")||"Yok"}\n\nEKSİK (${pending.length}):\n${pending.map(t=>"- "+t.label).join("\n")||"Tümü tamamlandı!"}\n\n3-4 cümlelik profesyonel Türkçe günlük operasyon raporu yaz.`;
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:prompt}]})});
+    const data=await res.json();
+    document.getElementById("summaryText").textContent=data.content?.map(b=>b.text||"").join("")||"Özet oluşturulamadı.";
+  }catch(e){document.getElementById("summaryText").textContent="Bağlantı hatası.";}
+  document.getElementById("summarySection").style.display="block";
+  btn.disabled=false;btn.textContent="🤖 AI Günlük Özet Rapor Üret";
+});
+
+// ── ARCHIVE ──
+function showArchive(){
+  const list=document.getElementById("archiveList");list.innerHTML="";
+  let has=false;
+  for(let i=1;i<=14;i++){
+    const d=new Date();d.setDate(d.getDate()-i);
+    const key=d.toISOString().split("T")[0];
+    const label=d.toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long"});
+    const comp=loadCompletions(key);
+    const dc=Object.keys(comp).length;
+    if(dc===0)continue;
+    has=true;
+    const pct=Math.round(dc/TASKS.length*100);
+    const col=pct===100?"#4CAF72":pct>=60?"#F0C040":"#E8843C";
+    const card=document.createElement("div");card.className="archive-day";
+    card.innerHTML=`<div class="archive-day-header" onclick="toggleArchive(this)">
+      <div><div class="archive-day-date">${label}</div><div class="archive-day-sub">${dc}/${TASKS.length} görev</div></div>
+      <div class="archive-badge"><div class="archive-mini-bar"><div class="archive-mini-fill" style="width:${pct}%;background:${col}"></div></div><span class="archive-pct" style="color:${col}">${pct}%</span><span style="color:#444;font-size:12px">›</span></div>
+    </div>
+    <div class="archive-details" style="display:none">
+      ${TASKS.map(t=>{const c=comp[t.id];return`<div class="archive-task${c?" done":""}"><span class="archive-task-icon">${t.icon}</span><span class="archive-task-name">${t.label}</span>${c?`<span class="archive-task-who">${c.by} ${c.at}</span>`:""}<div class="archive-dot" style="background:${c?"#3D7A42":"#252525"}"></div></div>`;}).join("")}
+    </div>`;
+    list.appendChild(card);
+  }
+  if(!has)list.innerHTML=`<div class="archive-empty">📂<br><br>Henüz arşiv verisi yok.<br><span style="font-size:12px;color:#333">Görevler tamamlandıkça burada görünecek.</span></div>`;
+  show("archiveScreen");
+}
+
+function toggleArchive(h){const d=h.nextElementSibling;d.style.display=d.style.display==="block"?"none":"block";}
+document.getElementById("archiveBackBtn").onclick=()=>show("loginScreen");
+
+// ── NOTIFICATIONS ──
+function showNotifSettings(){
+  loadNS();updateToggles();updatePermStatus();show("notifScreen");
+}
+function updateToggles(){["morning","evening","reminder"].forEach(k=>{const t=document.getElementById(k+"Toggle");if(t)t.classList.toggle("on",notifSettings[k]);});}
+function toggleNotif(k){
+  if(Notification.permission!=="granted"){alert("Önce bildirim izni verin.");return;}
+  notifSettings[k]=!notifSettings[k];saveNS();updateToggles();
+  if(notifSettings[k])sendNotif("Bildirim Ayarı",{morning:"Sabah hatırlatıcısı açıldı ✓",evening:"Akşam hatırlatıcısı açıldı ✓",reminder:"Eksik görev uyarısı açıldı ✓"}[k]);
+}
+function updatePermStatus(){
+  const p=Notification.permission;
+  const icons={granted:"✅",denied:"❌",default:"🔔"};
+  const titles={granted:"İzin Verildi",denied:"İzin Reddedildi",default:"İzin Bekleniyor"};
+  const subs={granted:"Bildirimler aktif.",denied:"Tarayıcı ayarlarından izin verin.",default:"Aşağıdan izin verin."};
+  document.getElementById("notifStatusIcon").textContent=icons[p]||"❓";
+  document.getElementById("notifStatusTitle").textContent=titles[p]||"";
+  document.getElementById("notifStatusSub").textContent=subs[p]||"";
+  document.getElementById("requestPermBtn").style.display=p==="default"?"block":"none";
+}
+document.getElementById("requestPermBtn").onclick=async()=>{
+  await Notification.requestPermission();updatePermStatus();
+  if(Notification.permission==="granted")sendNotif("Bildirimler Aktif 🎉","Hatırlatıcıları artık açabilirsiniz.");
+};
+document.getElementById("testNotifBtn").onclick=()=>{
+  if(Notification.permission!=="granted"){alert("Önce bildirim izni verin.");return;}
+  const dc=Object.keys(loadCompletions()).length;
+  sendNotif("Günlük Kontrol 🍽️",`Bugün ${dc}/${TASKS.length} görev tamamlandı.`);
+};
+document.getElementById("notifBackBtn").onclick=()=>show("loginScreen");
+function sendNotif(title,body){if(Notification.permission==="granted")new Notification(title,{body,icon:"./icons/icon-192x192.png"});}
+
+// ── SCHEDULED ──
+setInterval(()=>{
+  if(Notification.permission!=="granted")return;
+  loadNS();
+  const h=new Date().getHours(),m=new Date().getMinutes();
+  const comp=loadCompletions();
+  if(notifSettings.morning&&h===7&&m===30){
+    const n=TASKS.filter(t=>t.time==="sabah"&&!comp[t.id]).length;
+    if(n>0)sendNotif("🌅 Sabah Görevi Zamanı",`${n} sabah görevi bekliyor.`);
+  }
+  if(notifSettings.evening&&h===17&&m===0){
+    const n=TASKS.filter(t=>t.time==="aksam"&&!comp[t.id]).length;
+    if(n>0)sendNotif("🌆 Akşam Görevi Zamanı",`${n} akşam görevi bekliyor.`);
+  }
+  if(notifSettings.reminder&&h===21&&m===0){
+    const n=TASKS.length-Object.keys(comp).length;
+    if(n>0)sendNotif("⚠️ Eksik Görevler",`${n} görev hâlâ tamamlanmadı!`);
+  }
+},60000);
+
+// ── INIT ──
+loadNS();completions=loadCompletions();
+document.getElementById("todayDate").textContent=todayLabel();
+document.getElementById("adminDate").textContent=todayLabel();
+</script>
+</body>
+</html>
